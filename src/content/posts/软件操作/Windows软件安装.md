@@ -328,7 +328,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
 - ***优势***：划词查询，自定义导入字典和阅读文本
 - ***安装***：选择安装路径
 - ***设置***：
-  1. **软件设置**：勾选“关闭窗口时最小化到状态栏”，勾选“自动查询剪贴板内单词”，勾选“输入单词时即时提示解释”，选择“词库自动展开数目”是“所有词典”，勾选“查找单词后自动发音”，勾选“鼠标取词后自动发音”，取词方式选择“鼠标悬停+Ctrl”，取词延时输入1，选择“关闭自动更新”
+  1. **软件设置**：勾选“关闭窗口时最小化到状态栏”，勾选“自动查询剪贴板内单词”，勾选“输入单词时即时提示解释”，选择“词库自动展开数目”是“所有词典”，勾选“查找单词后自动发音”，勾选“鼠标取词后自动发音”，取词方式选择“鼠标中键”，取词延时输入10，选择“关闭自动更新”
   2. **词库管理**：点击“词库管理”-“安装词库”-“选择文件夹”，调整“鼠标取词词库”顺序
   3. **新版破解**：破解后可以导入更多词典和使用暗色主题。关闭软件，打开安装目录,移动破解文件夹里面的`version.dll`到安装目录，点击`cracked.reg`文件，打开软件后关闭自动更新和点击软件激活
   4. **旧版破解**：旧版本。[根据破解论坛里面](https://forum.freemdict.com/t/topic/28687/214)的[159楼层](https://www.mediafire.com/folder/6nr2167qw1xaz/DLs)和[186楼层](https://pan.baidu.com/s/1vENYpF1nQqQ5PyNf8-WwEg?pwd=sn64)和[<u>216楼层</u>](https://gofile.io/d/cyml9J)和[227楼层](https://pan.baidu.com/share/init?surl=q_a5V8UDW3cEOpbsWKmA1g):spoiler[yuml]，[Youtube教学视频](https://www.youtube.com/watch?v=e62Fii9i6dk)。在安装欧路词典后，打开破解文件夹，点击`eudic-active.reg`注册表文件，删除eudic.exe并移动`eudic-active.exe`文件到欧路词典安装目录，打开`eudic-active.exe`文件，关闭自动更新和点击软件激活
@@ -390,7 +390,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       0.0.0.0 gloapi.gitkraken.com
       0.0.0.0 release.axocdn.com
     ```
-  2. **破解**：破解后私人仓库也可以推拉。[根据破解教程](https://github.com/wanZzz6/Modules-Learn/blob/master/%E6%8A%80%E6%9C%AF/Gitkraken%20%E6%9C%80%E6%96%B0%E7%89%88v9%E3%80%81v10%E7%A0%B4%E8%A7%A3%E6%95%99%E7%A8%8B.md)。关闭软件，输入cmd打开终端，输入`npm install --global yarn`，(可随便移动)移动破解文件夹里面`GitkrakenCrack`的`Gitkraken`文件夹到`C:\Users\用户名\AppData\Local\gitkraken`后打开，打开终端输入`yarn install`、`yarn build`和`yarn gitcracken patcher`，等待破解完成后可以删除`GitkrakenCrack`文件夹。验证方法是打开GitKraken软件，查看右下角是否为PRO  
+  2. **破解**：破解后私人仓库也可以推拉。[根据破解教程](https://github.com/wanZzz6/Modules-Learn/blob/master/%E6%8A%80%E6%9C%AF/Gitkraken%20%E6%9C%80%E6%96%B0%E7%89%88v9%E3%80%81v10%E7%A0%B4%E8%A7%A3%E6%95%99%E7%A8%8B.md)。关闭软件，输入cmd打开终端，输入`npm install --global yarn`，(可随便移动)移动破解文件夹里面`GitkrakenCrack`的`GitCracken`文件夹到`C:\Users\用户名\AppData\Local\gitkraken`后打开，打开终端输入`yarn install`、`yarn build`和`yarn gitcracken patcher`，等待破解完成后可以删除`GitkrakenCrack`文件夹。验证方法是打开GitKraken软件，查看右下角是否为PRO  
   3. **汉化**：[根据汉化教程](https://github.com/yk47g/gitkraken-chinese)。关闭软件，移动汉化文件夹到`C:\Users\用户名\AppData\Local\gitkraken\app-11.6.0\resources\app.asar.unpacked\src`目录替代原`strings.json`。验证方法是打开GitKraken软件后显示中文
 - ***使用***：
 ## 3.7.Obsidian笔记记录

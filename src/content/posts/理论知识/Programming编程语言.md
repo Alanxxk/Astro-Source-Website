@@ -43,6 +43,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
    - 定义：数据类型 a[5];
    - 引用：a[0];
    - 传参：&a
+   - 长数：{[0...x]=,[x...y]=}
 7. 结构体
    - 作用：不同类型的数据打包
    - 定义：struct{数据类型数据变量;} a;。struct a {数据类型数据变量;};（声明struct a b;）。typedef struct{}a;
@@ -107,7 +108,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
 21. 头文件
    - 编译器里面的库头文件一般用<>，自己写的一般用""
 22. 函数
-   - 格式化：sprinf/snprinf
+   - 格式化：sprinf(整合字符串变量,"文本%",变量)/snprinf
    - 字节长度：sizeof
    - 字符串长度：strlen
    - 字符串比较：strcmp，strncmp
@@ -168,3 +169,4 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       2. 声明：函数名=其他函数
       3. 使用：直接使用函数名就能等同于其他函数
 29. 文件：推荐文件内代码行数200内，方便阅览和修改
+30. 函数说明：@作用+@参数
