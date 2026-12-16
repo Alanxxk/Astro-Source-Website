@@ -236,7 +236,9 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
 
 - 调试配置launch.json
 
-
+## 3.7.软件快捷键
+大写：ctrl+shift+u
+对齐：Shift+alt+f
 
 # 4.Git版本管理
 ## 4.1.Git

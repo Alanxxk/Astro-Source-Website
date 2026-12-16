@@ -814,14 +814,17 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       4. 间隔时间：return (uint32_t)(1000000.0/芯片频率*节拍差)（时间单位us）
       5. 延时间隔：uint32_t duration=延时时间*(芯片频率/1000000)（时间单位us）
 2. FreeRTOS多线程
-   - 学习：https://www.bilibili.com/video/BV1vUpje9Ej2/?p=12，https://www.bilibili.com/video/BV1nvqSBAELQ/?，https://www.bilibili.com/video/BV1mhWqzFEzn/?，https://www.bilibili.com/video/BV1yJ41znEcA/?
-      1. [基于STM32Cube的铁头山羊FreeRTOS教程-用于入门学习](https://www.bilibili.com/video/BV1KSLc6XEEt/?)
-   - 名称：Free Real Time Operating System开源免费的实时操作系统（电脑是分时操作系统TSOS）
+   - 学习：https://www.bilibili.com/video/BV1nvqSBAELQ/?（待定）
+      1. [Keysking的FreeRTOS教程-用于了解FreeRTOS和FreeRTOS官方移植(封装的CMSIS-OS接口代码(可更换其他RTOS代码(RTX,Zephyr,RT-Thread,……)))](https://www.bilibili.com/video/BV1yJ41znEcA/?)
+      2. [Keysking的FreeRTOS教程(更新至互斥锁)-用于了解部分功能和FreeRTOS官方移植(封装的CMSIS-OS接口代码)](https://www.bilibili.com/video/BV1mhWqzFEzn/?)（说明文档：https://docs.baud-dance.com/docs/stm32/freertos/cubeConfig）
+      3. [基于STM32Cube的铁头山羊FreeRTOS教程(更新至实验8.4)-用于完整入门学习和手动移植(无封装的CMSIS-OS接口代码)](https://www.bilibili.com/video/BV1KSLc6XEEt/?)
+      4. [尚硅谷的FreeRTOS教程-用于补充进阶知识](https://www.bilibili.com/video/BV1vUpje9Ej2/?)
+   - 名称：Free Real Time Operating System开源免费的实时操作系统（电脑是通用分时操作系统TSOS）
    - 特点：优先级抢占（电脑是分配均等时间片执行任务而超时则交出从而保证公平性）
-   - 作用：多个任务近似同时进行≈多个main函数同时执行(调度器会快速轮流切换任务执行,但同一时间还是只有一个任务被执行(只有一个处理单元MCU))
+   - 作用：多个任务近似同时进行≈多个main函数同时执行(调度器会快速轮流切换任务执行,但同一时间还是只有一个任务被执行(只有一个处理单元MCU,MCU的执行寄存器切换要执行的任务和通用寄存器重新获取任务栈内的参数))（并发是多个任务线程执行,并行是多个任务线程同时执行）
    - 同类：RT-Thread
    - 发展：32位单片机高处理能力-昂贵的商业操作系统-开源操作系统
-   - 优势：开源免费，轻量化，代码易读，使用简单
+   - 优势：开源免费可商用，内核轻量级，代码易读使用简单并支持可移植不同硬件平台
    - 框架：
       1. 调度器：调度算法是调度器切换任务的策略
          - 抢占式调度Preemptive Scheduling：调度器总是选中高优先级任务，立马打断切换的抢占式执行（≈STM32中断的抢占优先级）
@@ -829,7 +832,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             2. 不带时间片without Time Slicing：优先级相同的任务遵循先来后到而使用MCU
          - 协作式调度Cooperative Scheduling：调度器总是选中高优先级任务执行，但只有在当前任务主动让出控制权时才会切换（≈STM32中断的响应优先级）（高级）
       2. 任务：执行工作（属于内核对象）
-         - 启动调度器时创建的任务：空闲任务ILDE(不执行其他任务(延时等)时则执行空闲任务保证单片机工作)，定时器任务(软件定时器的服务器,使用软件定时器则创建)，定时器命令队列(使用软件定时器则创建)
+         - 启动调度器时创建的任务：空闲任务ILDE(不执行其他任务(延时等)时则执行空闲任务保证单片机工作和释放删除任务的内存)，定时器任务(软件定时器的服务器,使用软件定时器则创建)，定时器命令队列(使用软件定时器则创建)
          - 用户创建的任务
       3. 优先级：
          - 作用：任务切换顺序和响应速度
@@ -838,15 +841,16 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 特点：0一般是空闲任务，HAL库中断优先级>所有任务（=打断所有任务）
       4. 中断：在内核中驱动调度器工作（函数在移植文件port.c中）
          - SVC：启动首个任务（函数vPortSVCHandler,中断优先级15）
-         - pendSV：后续任务切换（函数xPortPendSVHandler）
+         - pendSV：后续任务切换（函数xPortPendSVHandler,可以手动触发中断,最低中断优先级避免任务切换时影响ISR函数）
          - Systick：产生时间片帮助轮询调度，产生系统节拍（函数xPortSysTickHandler,中断优先级15）（启动调度器时会自动配置和启动Systick,在Systick计数溢出产生中断时=1个时间片）
       5. 内核对象：
-         - 信号量：
+         - 信号量：（底层使用队列实现,用于任务之间同步和共享资源管理）
             1. 二进制信号量
                - 作用：任务与任务、任务与中断之间的联动同步
                - 操作：创建，删除，给予(发送)，获取(等待接收)
                - 数值：0，1
                - 内存：1个二进制信号量约50字节
+               - 特点：需要注意任务优先级翻转问题（在低优先级任务占据信号量时,高优先级任务无法获取,中优先级任务有机会打断低优先级任务从而使得高优先级任务长时间无法获取信号量）
             2. 计数信号量
                - 特点：相比二进制信号量，有内禀计数值用于记录信号数量（多信号时防止丢失）
                - 操作：创建，删除，给予(计数值+1)，获取(计数值-1)
@@ -854,15 +858,19 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - 处理：事件计数(统计未处理事件的信号数量)，守护资源(记录剩余资源数量)
             3. 互斥锁
                - 作用：任务有互斥锁才能访问共享资源
+               - 特点：任务优先级继承机制（在互斥锁执行低优先级任务时高优先级任务需要互斥锁时自动提升低优先级任务到高优先级,从而避免中优先级任务占据运行时间），中断里面不能使用而只能在任务中使用
             4. 递归互斥锁
          - 队列(邮箱)：
-            1. 等效：计数信号量+传输数据
-            2. 操作：创建，删除，发送(队尾插元素)，接收(队头取元素)，查询(查询队内元素数量)
-            3. 结构：70-80字节的队列头的结构体存储队列关键信息+队列元素
-            4. 特殊用法-邮箱：
+            1. 作用：在任务之间和任务中断之间传输信息
+            2. 特点：先进先出，原子操作线程安全，队列空/满后阻塞和非阻塞操作，高优先级不会被低优先级任务阻塞
+            3. 等效：计数信号量+传输数据
+            4. 操作：动态创建(自动分配内存空间)，静态创建(手动分配内存空间)，删除，发送(队尾插元素)，接收(队头取元素)，查询(查询队内元素数量)
+            5. 结构：70-80字节的队列头的结构体存储队列关键信息+队列元素
+            6. 特殊用法-邮箱：
                - 结构：队列长度为1
                - 特点：队列是同步而邮箱是异步(写和读任务时间可以不同步)，数据只读不取从而适合广播
          - 队列集合：
+            1. 作用：管理多个队列，方便任务接收多个队列其中之一的数据
          - 事件组：
             1. 等效：1组有位置信息的二进制信号量
             2. 控制：无符号二进制整数，高8位控制字节是事件组内部使用(用户无法使用)，其余比特位都=1个二进制信号量
@@ -873,25 +881,34 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             1. 基础：定时器命令队列+定时器任务
             2. 作用：周期性重复执行一段代码(自动重装)，延迟一段时间后执行一段代码(不自动重装)
             3. 状态：休眠，运行
-            4. 使用：普通任务(发送控制软件定时器消息)-定时器命令队列(隐藏)-定时器任务The svc(别名是守护任务)(隐藏)(直接操作控制软件定时器(循环操作=从队列中接收消息+执行软件定时器+检查并执行回调函数),在该任务中执行软件定时器的回调函数)-软件定时器
+            4. 使用：普通任务(发送控制软件定时器消息)-定时器命令队列(隐藏)-定时器任务The svc(别名是守护任务)(隐藏)(直接操作控制软件定时器(循环操作=从队列中接收控制消息+执行软件定时器+检查并执行回调函数),在该任务中执行软件定时器的回调函数)-软件定时器
             5. 注意：回调函数内部不能使用阻塞状态的函数(干扰其他软件定时器回调函数)，回调函数内部不能执行非常耗时的代码操作(同理)
             6. 内存：
                - n×软件定时器：8字节信息头+定时器结构体约40字节
                - 1×定时器命令队列：8字节信息头+队列结构体约72字节+8字节信息头+队列长度×队列元素大小
                - 1×定时器任务：默认=空闲任务=8字节信息头+TCB约200字节+8字节信息头+任务栈约512字节
+            7. 缺点：精度和分辨率可能受任务调度影响
          - 定时器命令队列
          - 消息缓冲区：
          - 流缓冲区：
       6. 堆内存管理方案：在程序运行中给内核对象动态分配和释放堆内存（标准C库使用malloc和free函数管理堆内存,但是这两函数有不可重入(大部分HAL库一样)和内存碎片化和执行速度慢和执行事件不确定的问题）
-         - heap1：只能分配不能释放(没实现vPortFree函数)，性能高，可以设置堆大小，适合只创建不销毁内核对象（常用）
+         - heap1：只能分配不能释放(没实现vPortFree函数)，最简单性能高，可以设置堆大小，适合只创建不销毁内核对象（常用）
          - heap2：最优匹配算法(在新分配时选择满足要求的最小空闲块)但不合并相邻空闲块(始终保留8字节信息头)，过时不推荐使用，内存碎片化问题严重，可以设置堆大小，适合用来兼容老版本
-         - heap3：对标准C库的堆函数改造(在函数执行时暂停调度器,保证函数在任务中执行完毕)从而有可重入性，但是仍然存在速度慢和不定时和内存碎片化的问题
-         - heap4：最优匹配算法且合并相邻空闲块（最常用最推荐）
-         - heap5：最优匹配算法且合并相邻空闲块，专门用于管理多段不连续内存(如有多个SRAM存储器)，需要使用vPortDefineHeapRegions提前定义堆的多个位置和长度
+         - heap3：对标准C库的堆函数改造(在函数执行时暂停调度器,保证函数在任务中执行完毕)从而有可重入性，但是仍然存在速度慢和不定时和内存碎片化的问题（块是固定字节数）
+         - heap4：第一适应算法(选择第一个足够大的内存块)且合并相邻空闲块（最常用最推荐）
+         - heap5：第一适应算法(选择第一个足够大的内存块)且合并相邻空闲块，能够跨越多个不相邻的内存区域管理操作，专门用于管理多段不连续内存(如有多个SRAM存储器)，需要使用vPortDefineHeapRegions提前定义堆的多个位置和长度
       7. 临界区：
-         - 作用：暂停调度器，禁止低等级中断，保证临界区里面的短时间代码不会被打断(长时间代码会影响实时性,相比暂停调度器要求时间更短)
+         - 作用：暂停调度器（调度器本质使用中断切换任务），禁止FreeRTOS范围内的低等级中断，保证临界区里面的短时间代码不会被打断(长时间代码会影响实时性,相比暂停调度器要求时间更短)
          - 影响：内核也是共享资源，FreeRTOS的函数内部也是调用临界区函数保护内核完整性
+         - 控制：进入临界区内部计数+1，退出临界区内部计数-1，0才能取消屏蔽
       8. 任务通知：
+         - 作用：任务之间或中断到任务的通知同步通信机制，无需中间对象所以相比二值信号量和事件组更轻量
+         - 特点：每次通知是一对一发送，接收支持阻塞和非阻塞
+         - 位置：每个任务都有任务通知组的数组（v10.4.0版本才开始使用数组支持多个任务通知,旧版本只有单条任务通知的变量），每条通知都可独立运行，都有挂起和非挂起的通知状态
+         - 控制：向任务发送任务通知，会将目标任务通知设置为挂起状态（非挂起≈任务阻塞等待通知到达）。可以选择覆盖未读取或已读取的原值，支持单个任务通知位置位（≈事件组），支持整个任务通知加减数值（≈计数信号量）。默认在数组一个元素位置读写
+   - 低功耗模式：
+      1. 效果：自动最小化系统的时钟中断频率以降低功耗，在自动取消低功耗模式时会通过记录校正计数值
+      2. 本质：通过空闲任务检测系统没有任务执行而进入休眠状态，屏蔽系统滴答时钟中断请求，在经过预估的休眠时间后取消屏蔽系统滴答时钟中断请求并补上漏掉的系统滴答计数（≈STM32的睡眠模式+屏蔽系统中断+醒后补时）
    - 基础：
       1. API：Application Programming Interface应用程序编程接口
       2. 存储：
@@ -918,17 +935,17 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       5. 栈：
          - 作用：后进先出的数据结构
          - 关键词：栈顶，栈底，栈深度，压栈，弹栈，后进先出
-         - 调用栈：系统自动维护的栈，在函数调用时压栈保存函数参数(地址字节数一般是单片机位数)、局部变量、返回地址(地址字节数一般是单片机位数)的上下文信息，在函数返回时弹栈取出上下文信息
+         - 调用栈：系统自动维护的栈，在函数调用时压栈保存函数参数(地址字节数一般是单片机位数)、局部变量、返回地址(地址字节数一般是单片机位数)的上下文信息，在任务切换返回任务时弹栈取出上下文信息写回到MCU的寄存器中
          - 任务栈：FreeRTOS为每一个任务分配一个调用栈，但是main函数中仍有函数所以.stack段不能设置为0
       6. 任务：
          - 类型：
             1. 动态创建：在堆动态分配任务内存（常用）
             2. 静态创建：用户手动分配任务内存（高级）
          - 状态：
-            1. 运行Running State：调度器选中任务并单片机CPU正在执行代码
-            2. 就绪Ready State：满足条件，任务等待被执行
+            1. 运行Running State：调度器选中任务并单片机CPU正在执行代码，同一时间只有一个任务处于运行态
+            2. 就绪Ready State：满足条件，任务等待被执行运行
             3. 阻塞Blocked State：任务等待先决条件(超时/事件)而主动放弃就绪排队
-            4. 暂停Suspened State：调度器不能选中任务
+            4. 挂起/暂停Suspened State：调度器不能选中任务
       7. HAL库函数：
          - 轮询标志位函数：使用循环查询标志位从而实现等待完毕再往寄存器写入数据（导致任务在CPU时间过长）
          - DMA函数+DMA中断+信号量：信号量在DMA中断获取DMA发收完毕（避免轮询标志位的问题）
@@ -945,7 +962,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             2. 临界区：暂停调度器+禁止低等级中断
             3. 互斥锁：拥有令牌的任务才能使用共享资源，不影响切换高优先级任务
             4. 递归互斥锁：拥有令牌的任务才能使用共享资源
-      9. 
+      9. 中断函数：在中断里调用FreeRTOS的函数要使用FromISR后缀的函数
    - 使用：
       1. 源码：
          - FreeRTOS官网：https://www.freertos.org/zh-cn-cmn-s（LTS是Long-Term Support长期支持版本,一般两年）
@@ -973,7 +990,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - event_group.c：事件组
                - croutine.c：协程（用于资源匮乏的嵌入式硬件系统,现已弃用）
                - stream_buffer.c：流缓冲区，消息缓冲区
-      2. 移植：
+      2. 移植：（推荐）
          - 源文件：在工程中创建FreeRTOS文件夹，在里面创建Src文件夹，存放FreeRTOS的.c文件
          - 头文件：在工程中创建FreeRTOS文件夹，在里面创建Inc文件夹，存放FreeRTOS的.h文件
          - 移植件：在工程中创建FreeRTOS文件夹，在里面创建Inc文件夹，在里面创建Src文件夹，分别存放FreeRTOS的对应编译工具链和单片机内核类型的port.c和portmacro.h文件
@@ -984,12 +1001,12 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - configCPU_CLOCK_HZ：内核运行频率（时钟树右边的Core=HCLK）
                - configTICK_TYPE_WIDTH_IN_BITS：TickType_t数据类型(用于存储系统节拍≈系统时间)的位宽(多个bit位表示一个整数)（尽量大位宽从而减少清零消耗的工作时间,若设置1ms增加一次则16位≈1分钟,32位≈49天,64位≈5亿多年,一般选择相应单片机位数(特例8位单片机选择16位)从而保证处理效率最高）
                - configKERNEL_INTERRUPT_PRIORITY：pendSV和Systick的中断优先级(设置最低优先级,一般是数字最大,还需结合寄存器情况是否要移位)（一般位置在中断最低优先级）
-               - configMAX_SYSCALL_INTERRUPT_PRIORITY：（一般位置在中断中间优先级）调用FreeRTOS编程接口的最高优先级界限(在最低优先级到设置的最高优先级才能调用FreeRTOS的API,避免高优先级的中断被FreeRTOS干扰)，临界区禁止的低等级中断优先级(FreeRTOS函数内部使用临界区函数,禁止高中断优先级调用FreeRTOS函数否则会打断内核)
+               - configMAX_SYSCALL_INTERRUPT_PRIORITY：（一般位置在中断中间优先级）调用FreeRTOS编程接口的最高优先级界限(在最低优先级到设置的最高优先级才能调用FreeRTOS的API函数,避免高优先级的中断被FreeRTOS干扰)，临界区禁止的低等级中断优先级(FreeRTOS函数内部使用临界区函数,禁止高中断优先级调用FreeRTOS函数否则会打断内核)
                - configUSE_TIME_SLICING：是否使用时间片（仅影响抢占式调度）
                - configCHECK_FOR_STACKOVERFLOW：捕获任务栈是否溢出
                - configMAX_PRIORITIES：最高优先级的数值
                - configUSE_PREEMPTION：是否使用抢占式调度
-               - configTICK_RATE_HZ：设置Systick的中断溢出频率（单位Hz=次/秒）（数值越小则会调用时间函数时导致总数值过小最终舍去余数变成0,系统节拍长度=时间最小分辨率）（数值也不是越大越好,溢出频率越高MCU越要花更多时间去处理中断从而影响程序执行效率,默认100,推荐1000）
+               - configTICK_RATE_HZ：设置Systick的中断溢出频率/时间片频率（单位Hz=次/秒）（数值越小则会调用时间函数时导致总数值过小最终舍去余数变成0,系统节拍长度=时间最小分辨率）（数值也不是越大越好,溢出频率越高MCU越要花更多时间去处理中断从而影响程序执行效率,默认100,推荐1000）
                - configTOTAL_HEAP_SIZE：设置存放内核对象的堆字节数（heap124使用,ucHeap堆是静态全局变量存放在.bss段,初始头尾都有8字节信息头）
                - configUSE_TIMERS：是否使用软件定时器（关闭会同时禁用创建定时器任务和定时器命令队列）
                - configTIMER_TASK_PRIORITY：定时器任务的优先级
@@ -1000,6 +1017,21 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - configTIMER_TASK_STACK_DEPTH：设置定时器任务的栈深度（单位字=4字节）（默认=configMINIMAL_STACK_SIZE）
                - configUSE_EVENT_GROUPS：是否使用事件组
                - INCLUDE_xTimerPendFunctionCall：挂起函数并在定时器任务中执行(在中断内使用事件组函数必须调用)
+               - configMAX_TASK_NAME_LEN：任务名称最大长度
+               - configSUPPORT_STATIC_ALLOCATION：允许使用静态创建任务
+               - INCLUDE_vTaskSuspend：允许使用任务挂起和恢复
+               - configUSE_TRACE_FACILITY：启用额外数据结构支持任务跟踪和可视化从而获取任务信息
+               - configUSE_STATS_FORMATTING_FUNCTIONS：开启将底层数据格式化输出表格字符串功能
+               - configGENERATE_RUN_TIME_STATS：启用收集运行时统计信息
+               - configUSE_MUTEXES：启用互斥锁
+               - configUSE_QUEUE_SETS：启用队列集合
+               - configUSE_16_BIT_TICKS：启用事件组位数是8（不启用是24位,已经扣除8位信息头）
+               - configUSE_TASK_NOTIFICATIONS：启用任务通知
+               - configTASK_NOTIFICATION_ARRAY_ENTRIES：设置任务通知的数组长度
+               - configUSE_TICKLESS_IDLE：启用低功耗模式
+               - configEXPECTED_IDLE_TIME_BEFORE_SLEEP：系统进入低功耗模式能休眠的最短时间
+               - configPRE_SLEEP_PROCESSING(x)：系统进入低功耗模式前可以执行的函数（推荐关闭外设时钟:__HAL_RCC_外设名称_CLK_DISABLE()）
+               - configPOST_SLEEP_PROCESSING(x)：系统退出低功耗模式后可以执行的函数（推荐开启外设时钟:__HAL_RCC_外设名称_CLK_ENABLE()）
                - ……
          - 中断向量表：
             1. 位置：工程文件夹-Core文件夹-Startup文件夹-startup_stm32.s启动文件
@@ -1008,8 +1040,8 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       4. 配置：
          - 外设：STM32CubeMX正常配置外设
          - RTOS：
-            1. 时间基准：在系统核心System Core的SYS选择Timebase Source选择TIM定时器（HAL库时间函数是基于SysTick中断函数实现HAL计数+1工作,而SysTick定时器已经被FreeRTOS中断替换而使用,所以需要其他定时器代替SysTick帮助HAL库计时,推荐定时器中断的优先级较高）
-      5. 代码：
+            1. 时间基准：在系统核心System Core的SYS选择Timebase Source选择TIM定时器（HAL库时间函数是基于SysTick中断函数实现HAL计数+1工作,而SysTick定时器已经被FreeRTOS中断替换而使用,所以需要其他定时器代替SysTick帮助HAL库计时,推荐HAL库定时器中断的优先级比FreeRTOS管理优先级更高从而避免内核操作进入临界区导致相互等待卡死）
+      5. FreeRTOS代码：
          - 头文件：
             1. 基础运行：#include "FreeRTOS.h"
             2. 基础运行：#include "task.h"
@@ -1035,15 +1067,23 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - l：long=int32_t
                - x：TickType_t，BaseType_t，或其他数据类型
                - e：enum=枚举类型
+               - prv：静态函数
          - 数据类型：
             1. TickType_t：记录系统节拍
             2. BaseType_t：逻辑0/1，自动选择处理器架构下最有效率的数据类型（32位单片机就是int32_t）
             3. UBaseType_t：BaseType_t的无符号(非负数)版本
             4. TaskHandle_t：任务句柄
-            5. SemaphoreHandle_t：信号量句柄
-            6. QueueHandle_t：队列句柄
-            7. TimerHandle_t：软件定时器句柄
-            8. EventBits_t：=TickType_t，事件组句柄(无符号二进制数)
+            5. TaskStatus_t：任务信息
+            6. eTaskState：任务状态
+            7. StackType_t：任务堆栈基本单元的数据类型
+            8. StaticTask_t：任务控制块结构体
+            9. SemaphoreHandle_t：信号量句柄
+            10. QueueHandle_t：队列句柄
+            11. QueueSetHandle_t：队列集合句柄
+            12. QueueSetMemberHandle_t：队列集合的成员队列句柄
+            13. EventGroupHandle_t：事件组句柄
+            14. EventBits_t：=TickType_t，事件组的位(无符号二进制数)
+            15. TimerHandle_t：软件定时器句柄
          - 句柄驱动：（本质还是结构体）
             1. 定义：typedef struct{推荐变量+函数指针}结构体类型名称;
             2. 声明：结构体类型名称 结构体变量名称
@@ -1051,20 +1091,40 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             4. 传参：&结构体变量名称
             5. 用内：结构体->成员
          - 基础函数：
-            1. 阻态延数：vTaskDelay(系统节拍数)（这个函数好处是可以任务变成阻塞状态从而让其他任务执行,而HAL_Delay函数内部是调用while循环）
-            2. 阻态延时：vTaskDelay(pdMS_TO_TICKS(时间值))（时间单位ms）
-            3. 系统计数：xTaskGetTickCount()
-            4. 实际时间：pdTICKS_TO_MS(xTaskGetTickCount())
-            5. 条件断言：configASSERT()
-            6. 当前任务名称：pcTaskGetName(NULL)
+            1. 阻态相对延数：vTaskDelay(系统节拍数)（这个函数好处是可以任务变成阻塞状态从而让其他任务执行,而HAL_Delay函数内部是调用while循环）（该函数执行到结束之间的延数）
+            2. 阻态相对延时：vTaskDelay(pdMS_TO_TICKS(时间值))（时间单位ms）
+            3. 阻态绝对延数：vTaskDelayUntil(上一次绝对时间的变量地址,系统节拍数)（保证任务整体运行时间到达绝对延数）
+            4. 阻态绝对延时：vTaskDelayUntil(上一次绝对时间的变量地址,pdMS_TO_TICKS(时间值))（时间单位ms）
+            5. 系统计数：xTaskGetTickCount()
+            6. 实际时间：pdTICKS_TO_MS(xTaskGetTickCount())
+            7. 条件断言：configASSERT()
+            8. 当前任务名称：pcTaskGetName(NULL)
          - 任务函数：
             1. 任务函数：void 任务函数名称(void *pvParameters){}（main函数外,参数需要强转类型才能使用）
             2. 动态创建：xTaskCreate(任务函数名称,"任务别名"(内部不会使用,仅调试时观看),分配任务栈的字数(1字=4字节,默认128),传递给任务参数的地址(默认NULL),任务优先级(默认1),使用变量地址获取返回的任务句柄(默认NULL不接收))（main函数内初始化位置,可以共用相同任务(Flash单份,栈空间依旧多份)）
-            3. 静态创建：xTasjCreateStatic()
-            4. 暂停任务：vTaskSuspend(任务句柄)
-            5. 恢复任务：vTaskResume(任务句柄)
-            6. 删除任务：vTaskDelete(任务句柄(NULL则删除自身任务))
-            7. 主动让执：taskYIELD()
+            3. 静态创建：xTaskCreateStatic(任务函数名称,"任务别名"(内部不会使用,仅调试时观看),分配任务栈的字数(1字=4字节,默认128),传递给任务参数的地址(默认NULL),任务优先级(默认1),任务堆栈数组缓冲区的地址,任务控制块结构体缓冲区的地址)
+            4. 静态空闲：vApplicationGetIdleTaskMemory(任务控制块结构体缓冲区的地址,任务堆栈数组缓冲区的地址,任务堆栈数组缓冲区的长度)
+            5. 静态软时：vApplicationGetTimerTaskMemory(任务控制块结构体缓冲区的地址,任务堆栈数组缓冲区的地址,任务堆栈数组缓冲区的长度)
+            6. 暂停任务：vTaskSuspend(任务句柄(NULL则挂起自身任务))
+            7. 恢复任务：vTaskResume(任务句柄)
+            8. 中断恢复任务：xTaskResumeFromISR(任务句柄)
+            9. 删除任务：vTaskDelete(任务句柄(NULL则删除自身任务))（删除任务前需要释放主动手动申请的内存,执行后添加到等待删除列表所以后面代码仍可执行）
+            10. 主动让执：taskYIELD()
+            11. 获取任务优先级：uxTaskPriorityGet(任务句柄)
+            12. 设置任务优先级：vTaskPrioritySet(任务句柄,任务优先级)
+            13. 获取任务数量：uxTaskGetNumberOfTasks()
+            14. 获取所有任务信息：uxTaskGetSystemState(接收任务信息的缓冲区数组地址,数组长度,接收系统已运行时间的变量地址)（任务编号是创建顺序）
+            15. 获取单个任务信息：vTaskGetInfo(任务句柄,接收任务信息的缓冲区数组地址,是否计算任务栈历史剩余最小值,是否接收任务状态)
+            16. 获取当前任务句柄：xTaskGetCurrentTaskHandle()
+            17. 获取任务名称的任务句柄：xTaskGetHandle(任务别名)
+            18. 获取任务栈历史剩余最小值：uxTaskGetStackHighWaterMark(任务句柄)（单位是字=4字节）
+            19. 获取任务状态：eTaskGetState(任务句柄)
+            20. 任务信息：vTaskList(字符数组缓冲区的地址)（会关闭中断故仅适用于调试:X运行,B阻塞,R就绪,D删除,S挂起）
+            21. 获取任务运行时间：vTaskGetRunTimeStats(字符数组缓冲区的地址)（需要单独提供精度大于FreeRTOS时钟10倍的定时器在中断里++变量值,还需开启宏和映射portCONFIGURE_TIMER_FOR_RUN_TIME_STATS()和portGET_RUN_TIME_COUNTER_VALUE()）
+         - 状态列表：对应优先级数值有任务则置1，≈二维链表≈二维数组
+            1. 就绪列表：pxReadyTasksLists
+            2. 阻塞列表：pxDelayedTasksLists
+            3. 挂起列表：pxSuspendedTasksLists
          - 调度器：
             1. 启动：vTaskStartSchedualer()（main函数内初始化位置,后面while防止调度函数退出而程序跑飞）
             2. 暂停：vTaskSuspendALL()（只执行当前任务而且不会切换但中断仍会打断,慎用(仅适用短时间代码)）
@@ -1072,64 +1132,136 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 临界区：
             1. 暂停：taskENTER_CRITICAL()
             2. 恢复：taskEXIT_CRITICAL()
+            3. 中断暂停：taskENTER_CRITICAL_FROM_ISR()
+            4. 中断恢复：taskEXIT_CRITICAL_FROM_ISR()
+            5. 关闭管理中断：portDISABLE_INTERRUPTS()
+            6. 开启管理中断：portENABLE_INTERRUPTS()
          - 堆分配：（heap1-5提供）
-            1. 分配内存：pvPortMalloc()
-            2. 释放内存：vPortFree()
+            1. 分配内存：pvPortMalloc(内存大小字节)（不包含分配内存会创建的堆结构体+字节对齐(默认内存地址是字节整数倍,可以设置宏更改)）
+            2. 释放内存：vPortFree(内存空间的首地址)
             3. 查看当前余堆：xPortGetFreeHeapSize()（单位字节）
             4. 历史最小余堆：xPortGetMinimumEverFreeHeapSize()（单位字节）
-         - 信号量：
-            1. 创建二进制信号量：xSemaphoreCreateBinary()（创建失败返回NULL）
-            2. 创建计数信号量：xSemaphoreCreateCounting(最大计数值,初始计数值)（创建失败返回NULL）
-            3. 删除：xSemaphoreDelete(信号量句柄)
-            4. 给予：xSemaphoreGive(信号量句柄)
-            5. 中断给予：xSemaphoreGiveFromISR(信号量句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
-            6. 阻态获取：xSemaphoreTake(信号量句柄,等待系统节拍时间)
-            7. 中断获取：xSemaphoreTakeFromISR(信号量句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
          - HAL库中断：中断内部使用for延时或HAL_GetTick()代替vTaskDelay()或HAL_Delay()延时（但是中断内部延时都不推荐,只推荐控制信号量而且中断内部使用FreeRTOS的函数需要调用后缀FromISR的函数）
             1. 直切最高任务：portYIELD_FROM_ISR(是否存在相比当前中断打断的任务的更高优先级任务退阻进绪的变量)
-         - 队列：
-            1. 创建队列：xQueueCreate(最大长度,队元素字节数)
-            2. 创建邮箱：xQueueCreate(1,队元素字节数)
-            3. 删除：xQueueDelete()
-            4. 发送进队：xQueueSend(队列句柄,进队数据的地址,等待系统节拍时间)
-            5. 中断发送进队：xQueueSendFromISR()
-            6. 接收出队：xQueueReceive(队列句柄,接收出队数据的地址,等待系统节拍时间)
-            7. 接收出队：xQueueReceiveFromISR()
-            8. 查询队数：uxQueueMessagesWaiting()
-            9. 中断查询队数：uxQueueMessagesWaitingFromISR()
-            10. 覆写邮箱：xQueueOverwrite(队列句柄,新数据的地址)
-            11. 中断覆写邮箱：xQueueOverwriteFromISR(队列句柄,新数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
-            12. 阻态窥探邮箱：xQueuePeek(队列句柄,使用地址读取邮箱内数据,等待系统节拍时间(在无数据时))
-            13. 中断阻态窥探邮箱：xQueuePeekFromISR(队列句柄,使用地址读取邮箱内数据)（在无数据时立即返回）
-         - 软件定时器：
-            1. 创建：xTimerCreate("软件定时器任务名称"(仅调试时观看),系统节拍周期,是否自动重装,使用地址获取参数数据(软件定时器ID≈任务参数),回调函数)（默认休眠状态）
-            2. 设参：vTimerSetTimerID(软件定时器句柄,新定时器ID数据的地址)
-            3. 获参：void *pvTimerGetTimerID(TimerHandle_t xTimer)
-            4. 删除：vTimerDelete()
-            5. 启动：xTimerStart(软件定时器句柄,等待系统节拍时间)
-            6. 停止：xTimerStop(软件定时器句柄,等待系统节拍时间)
-            7. 改变周期：xTimerChangePeriod(软件定时器句柄,系统节拍周期,等待系统节拍时间)
-            8. 复位启动：xTimerReset(软件定时器句柄,等待系统节拍时间)
-            9. 获取状态：xTimerIsTimerActive(软件定时器句柄)
-            10. 回调函数：函数名(TimerHandle_t 变量名)
-            11. 定时器任务：void prvTimerTask(void *pvParameters)
-         - 事件组：
-            1. 创建：xEventGroupCreate()
-            2. 删除：vEventGroupDelete(事件组句柄)
-            3. 设置写1：xEventGroupSetBits(事件组句柄,十六进制写1的控制数据)
-            4. 中断设置写1：xEventGroupSetBitsFromISR(事件组句柄,十六进制写1的控制数据,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
-            5. 清除写0：xEventGroupClearBits(事件组句柄,十六进制写1的控制数据)
-            6. 读取：xEventGroupGetBits(事件组句柄)
-            7. 阻态等待变1：xEventGroupWaitBits(事件组句柄,十六进制写1的控制数据,等待成功是否自动清0,是否等待所有控制的比特位还是其一,等待系统节拍时间)
-            8. 阻态等待同步：xEventGroupSync(事件组句柄,十六进制写1的控制设置数据,十六进制的等待位置数据,等待系统节拍时间)
+         - 信号量：
+            1. 动态创建二进制信号量：xSemaphoreCreateBinary()（创建失败返回NULL）
+            2. 静态创建二进制信号量：xSemaphoreCreateBinaryStatic(信号量缓冲区的地址)
+            3. 创建计数信号量：xSemaphoreCreateCounting(最大计数值,初始计数值)（创建失败返回NULL）
+            4. 删除：xSemaphoreDelete(信号量句柄)
+            5. 释放：xSemaphoreGive(信号量句柄)
+            6. 中断释放：xSemaphoreGiveFromISR(信号量句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            7. 阻态获取：xSemaphoreTake(信号量句柄,等待系统节拍时间)
+            8. 中断获取：xSemaphoreTakeFromISR(信号量句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            9. 阻态获取计数值：uxSemaphoreGetCount(信号量句柄)
+            10. 中断获取计数值：uxSemaphoreGetCountFromISR(信号量句柄)
          - 互斥锁：
-            1. 创建：xSemaphoreCreateMutex()
-            2. 阻态获取：xSemaphoreTake(互斥锁句柄,等待系统节拍时间)
-            3. 归还：xSemaphoreGive(互斥锁句柄)
-            4. 删除：xSemaphoreDelete()
-      6. 应用：
+            1. 动态创建：xSemaphoreCreateMutex()
+            2. 静态创建：xSemaphoreCreateMutexStatic(互斥锁缓冲区的地址)
+            3. 阻态获取：xSemaphoreTake(互斥锁句柄,等待系统节拍时间)
+            4. 归还：xSemaphoreGive(互斥锁句柄)
+            5. 删除：xSemaphoreDelete()
+         - 队列：
+            1. 创建动态队列：xQueueCreate(最大长度,队元素字节数)
+            2. 创建静态队列：xQueueCreateStatic(最大长度,队元素字节数,队列缓冲区的地址,队列成员结构体指针)
+            3. 创建邮箱：xQueueCreate(1,队元素字节数)
+            4. 删除：xQueueDelete()
+            5. 阻态发送进队：xQueueSend(队列句柄,进队数据的地址,等待系统节拍时间)
+            6. 阻态发送进队：xQueueSendToBack(队列句柄,进队数据的地址,等待系统节拍时间)
+            7. 阻态发进队头：xQueueSendToFront(队列句柄,进队数据的地址,等待系统节拍时间)
+            8. 中断发送进队：xQueueSendFromISR(队列句柄,进队数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            9. 中断发送进队：xQueueSendToBackFromISR(队列句柄,进队数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            10. 中断发进队头：xQueueSendToFrontFromISR(队列句柄,进队数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            11. 阻态接收出队：xQueueReceive(队列句柄,接收出队数据的地址,等待系统节拍时间)
+            12. 阻态接收队头不删：xQueuePeek(队列句柄,接收出队数据的地址,等待系统节拍时间)
+            13. 中断接收出队：xQueueReceiveFromISR(队列句柄,接收出队数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            14. 中断接收队头不删：xQueuePeekFromISR(队列句柄,接收出队数据的地址)
+            15. 查询队数：uxQueueMessagesWaiting()
+            16. 中断查询队数：uxQueueMessagesWaitingFromISR()
+            17. 覆写邮箱：xQueueOverwrite(队列句柄,新数据的地址)
+            18. 中断覆写邮箱：xQueueOverwriteFromISR(队列句柄,新数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            19. 阻态窥探邮箱：xQueuePeek(队列句柄,使用地址读取邮箱内数据,等待系统节拍时间(在无数据时))
+            20. 中断窥探邮箱：xQueuePeekFromISR(队列句柄,使用地址读取邮箱内数据)（在无数据时立即返回）
+         - 队列集合：
+            1. 创建队列集合：xQueueCreateSet(队列集合长度)
+            2. 添加队列：xQueueAddToSet(队列/信号量句柄,队列集合句柄)
+            3. 移除队列：xQueueRemoveFromSet(队列/信号量句柄,队列集合句柄)
+            4. 阻态获取有新消息队列：xQueueSelectFromSet(队列集合句柄,等待系统节拍时间)
+            5. 中断获取有新消息队列：xQueueSelectFromSetFromISR(队列集合句柄)
+         - 事件组：
+            1. 动态创建：xEventGroupCreate()
+            2. 静态创建：xEventGroupCreateStatic(事件组缓冲区的地址)
+            3. 删除：vEventGroupDelete(事件组句柄)
+            4. 设置写1：xEventGroupSetBits(事件组句柄,十六进制写1的控制数据)
+            5. 中断设置写1：xEventGroupSetBitsFromISR(事件组句柄,十六进制写1的控制数据,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            6. 清除写0：xEventGroupClearBits(事件组句柄,十六进制写1的控制数据)
+            7. 中断清除写0：xEventGroupClearBitsFromISR(事件组句柄,十六进制写1的控制数据)
+            8. 读取：xEventGroupGetBits(事件组句柄)
+            9. 阻态等待变1：xEventGroupWaitBits(事件组句柄,十六进制写1的控制数据,等待成功是否自动清0,是否等待所有控制的比特位还是其一,等待系统节拍时间)
+            10. 阻态等待同步：xEventGroupSync(事件组句柄,十六进制写1的控制设置数据,十六进制的等待位置数据,等待系统节拍时间)
+         - 任务通知：
+            1. 发通带值：xTaskNotify(任务句柄,发送的数据,通知行为类型)（eSetBits是直放数据但保留旧值的1位,eIncrement是+1,eSetValueWithOverwrite是直接覆盖,eSetValueWithoutOverwrite是判断旧值已收后覆盖,eNoAction是只唤醒任务不改值）
+            2. 发通带值收原：xTaskNotifyAndQuery(任务句柄,发送的数据,通知行为类型,接收原位数据的地址)
+            3. 发通无值+1：xTaskNotifyGive(任务句柄)
+            4. 中断发通带值：xTaskNotifyFromISR(任务句柄,发送的数据,通知行为类型,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            5. 中断发通带值收原：xTaskNotifyAndQueryFromISR(任务句柄,发送的数据,通知行为类型,接收原位数据的地址,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            6. 中断发通无值+1：vTaskNotifyGiveFromISR(任务句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            7. 阻态获通减数：ulTaskNotifyTake(等待成功是否自动清0(否则-1),等待系统节拍时间)
+            8. 阻态获通指位：xTaskNotifyWait(十六进制写1的控制数据用于等待前清除,十六进制写1的控制数据用于等待后清除,接收数据的地址,等待系统节拍时间)
+            9. 任务通知数组索引：在FreeRTOS的v10.4.0版本后，使用任务通知数组=每个函数名称后缀添加Indexed或FromISR前+新增索引参数
+         - 软件定时器：
+            1. 动态创建：xTimerCreate("软件定时器任务名称"(仅调试时观看),系统节拍周期,是否自动重装,使用地址获取参数数据(软件定时器ID≈任务参数),回调函数)（默认休眠状态）
+            2. 静态创建：xTimerCreateStatic("软件定时器任务名称"(仅调试时观看),系统节拍周期,是否自动重装,使用地址获取参数数据(软件定时器ID≈任务参数),回调函数,定时器缓冲区的地址)
+            3. 设参：vTimerSetTimerID(软件定时器句柄,新定时器ID数据的地址)
+            4. 获参：void *pvTimerGetTimerID(TimerHandle_t xTimer)
+            5. 删除：vTimerDelete()
+            6. 阻态启动：xTimerStart(软件定时器句柄,等待系统节拍时间)
+            7. 中断启动：xTimerStartFromISR(软件定时器句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            8. 阻态停止：xTimerStop(软件定时器句柄,等待系统节拍时间)
+            9. 中断停止：xTimerStopFromISR(软件定时器句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            10. 改变周期：xTimerChangePeriod(软件定时器句柄,系统节拍周期,等待系统节拍时间)
+            11. 中断改变周期：xTimerChangePeriodFromISR(软件定时器句柄,系统节拍周期,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            12. 复位启动：xTimerReset(软件定时器句柄,等待系统节拍时间)
+            13. 中断复位启动：xTimerResetFromISR(软件定时器句柄,使用变量地址获取返回的是否存在相比当前中断打断的任务的更高优先级任务退阻进绪)
+            14. 获取状态：xTimerIsTimerActive(软件定时器句柄)
+            15. 回调函数：函数名(TimerHandle_t 变量名)
+            16. 定时器任务：void prvTimerTask(void *pvParameters)
+      6. CMSIS-OS代码：
+         - 配置：在系统核心System Core的NVIC里面，勾选Uses FreeRTOS functions自动调整中断优先级符合FreeRTOS函数能使用(STM32优先级是数值越大则优先级越小)（STM32CubeMX里面的FreeRTOS版本一般较老）
+         - 配置：在中间件软件包Middleware and Software Packs的FREERTOS里面
+            1. Config parameters
+               - 清除报错：在使能RECORD_STACK_HIGH_ADDRESS和GENERATE_RUN_TIME_STATS
+               - 配置设置：FreeRTOS.h的配置项
+            2. Tasks and Queues
+               - 创建任务：任务别名，任务优先级，任务栈的字数，任务函数名称，函数类型，任务参数，静动态堆内存分配
+               - 创建队列：队列名称，队列长度，队列数据类型，静动态堆内存分配
+            3. Timers and Semaphores
+               - 创建软件定时器：
+               - 创建二进制信号量：信号量名称，初始值，静动态堆内存分配
+               - 创建计数信号量（事件计数+资源管理）：信号量名称，最大计数值，初始计数值，静动态堆内存分配
+            4. Mutexes（要在任务中使用,中断不能使用）
+               - 创建互斥锁：互斥锁名称，静动态堆内存分配
+               - 创建递归互斥锁：
+         - 宏定义：
+            1. 无限等待：osWaitForever
+         - 代码：
+            1. 系统内核初始化：osKernelInitealize()
+            2. 创建任务：osThreadNew(任务函数名称,传递给任务参数的地址,结构体参数设置(任务别名+任务栈字节+任务优先级(数字越大优先级越高)))
+            3. 启动系统内核(调度器)：osKernelStart()
+            4. 阻态延时：osDelay(等待系统节拍时间)
+            5. 挂起任务：osThreadSuspend()
+            6. 取消挂起：osThreadResume()
+            7. 创建队列：osMessageQueueNew(队列长度,队列数据类型,结构体参数设置)
+            8. 队列进队：osMessageQueuePut(队列句柄,进队数据的地址,0,等待系统节拍时间(队列满时有用))
+            9. 队列出队：osMessageQueueGet(队列句柄,出队数据的地址,0,等待系统节拍时间(队列空时有用))
+            10. 创建二进制/计数信号量：osSemaphoreNew(信号量数量,初始值,结构体参数设置)
+            11. 阻态获取(-1)二进制/计数信号量：osSemaphoreAcquire(信号量句柄,等待系统节拍时间)
+            12. 释放(+1)二进制/计数信号量：osSemaphoreRelease(信号量句柄)
+            13. 创建互斥锁：osMutexNew()
+            14. 阻态获取互斥锁：osMutexAcquire(互斥锁名称,等待系统节拍时间)
+            15. 释放互斥锁：osMutexRelease(互斥锁名称)
+      7. 应用：
          - 按键：较高优先级+阻态延时=不需要消抖，按键和执行分开任务以保证不断检测按键
-      7. 
+      8. 
    -------------------------------------------（后期合并旧知识）
    - 优先级：
       1. 分类：
@@ -1159,7 +1291,14 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       1. 阻塞延时：低级调用vTaskDelay(时间值)，高级封装osDelay(时间值)
       2. 初始系统：MX_FREERTOS_Init()
       3. 运行系统：osKernelStart()（不再执行主函数Main中的While）
-3. 电机
+3. U8G2图形库
+
+
+
+
+
+
+4. 电机
    - https://github.com/TongjiSuperPower/sp_middleware
    - 直流电机：
       1. 控制：两个电极，正接正转，反接反转
@@ -1191,7 +1330,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
    - 步进电机：
       - 特点：转动角度精准。但转速增加扭矩下降，负载过大或转速太高可能失步
       - 控制：PWM周期控制速度，PWM数量控制角度位置
-4. 底盘解算
+5. 底盘解算
    - 全向轮
       1. 特点：旋转快，但运动不稳且不精
       2. 控制：根据轮子方向进行速度分解
@@ -1201,7 +1340,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
    - 舵轮
       1. 特点：灵活，但重量重
       2. 控制：转动轮子方向
-5. 功能设备
+6. 功能设备
    - 示意
       1. 按键/旋钮/拨盘
          - 按键：前后延时10-20ms弹性触点(锅仔片的弹性)消抖（若硬件使用并联电容充放电消抖则无需延时）+while循环判断读取
@@ -1334,8 +1473,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       1. 2.4G无线模块
       2. 蓝牙模块
       3. WiFi模块
-6. FOC控制
-7. U8G2图形库
+7. FOC控制
 8. LVGL图形库
 
 ## 2.5.辅助软件
