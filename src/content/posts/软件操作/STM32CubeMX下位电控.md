@@ -1291,8 +1291,72 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
       1. 阻塞延时：低级调用vTaskDelay(时间值)，高级封装osDelay(时间值)
       2. 初始系统：MX_FREERTOS_Init()
       3. 运行系统：osKernelStart()（不再执行主函数Main中的While）
-3. U8G2图形库
-
+3. U8g2图形库
+   - 学习：https://www.bilibili.com/video/BV1y7411U7CN/?
+      1. [U8g2图形库-软件硬件I2C视觉速度对比](https://www.bilibili.com/video/BV1xZ4y1a7AG/?)
+      2. [U8g2图形库-硬件I2C和SPI视觉速度对比](https://www.bilibili.com/video/BV1Xg411W7bS/?)
+      3. [U8g2图形库-STM32移植软件I2C和全缓冲和常用函数（3集）](https://www.bilibili.com/video/BV16x4y1A7sE?)
+      4. [U8g2图形库-STM32移植硬件I2C和页缓冲](https://www.bilibili.com/video/BV1y7411U7CN/?)
+      5. [U8g2图形库-STM32移植硬件SPI和DMA](https://www.bilibili.com/video/BV1Fa4y1u76m/?)
+   - 简介：
+      1. 名称：Universal 8bit Graphics Library, version 2，通用8位图形库第二版
+      2. 作用：专门用于嵌入式设备的单色图形库
+      3. 功能：驱动屏幕，提供绘图工具
+   - 移植：
+      1. 下载源码：进入U8g2的[GitHub](https://github.com/olikraus/u8g2)，在菜单栏选择[Wiki选项](https://github.com/olikraus/u8g2/wiki)找到[Porting to new MCR platform](https://github.com/olikraus/u8g2/wiki/Porting-to-new-MCU-platform)，选择STM32下载[U8g2 Template for the STM32F103](https://github.com/nikola-v/u8g2_template_stm32f103c8t6)可以获得两个压缩包（可以看一下还有文章和视频教程等等）
+      2. 解压删余：解压master压缩包获得csrc文件夹（这是U8g2的C语言源码），保留u8x8_d_ssd1306_128x64_noname.c（0.96寸OLED使用该文件）而删除其他u8x8_d开头的驱动文件
+      3. Keil5导入：点击菜单栏的Manage Project Items按钮，新建Groups，Add Files导入U8g2的所有文件。右键左侧栏的文件名选择Options for Target，选择C/C++，点击Include Paths添加U8g2的文件夹，建议Optimization选择最高优化等级（不优化则不注释又无用的函数也会下载单片机），建议Misc Controls添加增加'--no-multibyte-chars'可以编译UTF8格式编码
+      4. 精简代码：打开u8g2_d_setup.c只保留u8g2_Setup_ssd1306_i2c_128x64_noname_f()函数（这个是IIC函数,F是全缓冲绘图速度最快而且只需要一次性清空刷新但需要单片机有较高内存RAM,1和2分别是单页和双页缓冲需要逐页绘制从而节省内存但绘图速度慢）内容。打开u8g2_d_memory.c只保留u8g2_m_16_8_f()函数（前面函数调用这个函数需要使用这个函数）（在函数中可以看到1页缓冲区是128字节,2页缓冲是256字节,F全缓冲是1024字节）。如果不精简代码直接编译会对单片机的内存RAM空间造成负担（每个函数都创建数组）
+      5. 编译改错：在main文件中添加u8g2.h头文件，编译工程，报错一般是变量定义在执行函数后面（这是编译器问题,把定义变量放到执行函数上面/编译器勾选C99可解决）+文件代码末尾需要回车空行
+      6. 解压获主：解压template压缩包获得main.c文件（HAL库编写的代码），模仿里面使用u8g2_t u8g2结构体，模仿u8g2_Setup_st7920_p_128x64_1(u8g2结构体地址,屏幕方向宏,驱动屏幕协议方式(软件模拟传参,硬件需要官方函数),回调函数(一般内含定时+延时+GPIO操作))使用u8g2_Setup_ssd1306_i2c_128x64_noname_f()驱动函数（之前保留的函数），模仿复制u8g2_gpio_and_delay_stm32()回调函数的全部内容，U8X8_MSG_GPIO_AND_DELAY_INIT下面位置是放置GPIO初始化可斟酌是否使用或删除，U8X8_MSG_DELAY_MILLI下面位置是做一个毫秒级延迟函数使用原来HAL_Delay(arg_int)或者放自己写的（保留arg_int变量），U8X8_MSG_DELAY_10MICRO下面位置是做一个10微秒延迟函数根据芯片主频调整循环次数或者放自己写的，U8X8_MSG_DELAY_100NANO下面位置是做一个0.1微秒延迟函数建议保留自带的NOP函数并根据芯片主频调整执行次数，包含U8X8_MSG_GPIO_SPI_CLOCK下面都删掉
+         - 软件IIC通信：保留U8X8_MSG_GPIO_RESET，在U8X8_MSG_GPIO_RESET替换为找到的U8X8_MSG_GPIO_I2C_CLOCK的宏而且同理把下面ifelse位置改成IIC的SCL的GPIO高低电平然后同理复制找DATA宏写SDA的
+         - 硬件IIC通信：复制Github上的官方IIC移植函数，在i2c_transfer函数下面添加HAL库硬件通信函数，屏幕地址使用i2c_transfer里面的参数u8x8_GetI2CAddress(u8x8)，发送缓冲区使用i2c_transfer里面的参数buffer，长度使用i2c_transfer里面的参数buf_idx，然后删除i2c_transfer函数
+         - 软件SPI通信：参照示例和软件IIC通信来修改内容，基本上就是传参是u8x8_byte_4wire_sw_spi（U8g2文件中有软件SPI的函数定义和声明）
+         - 硬件SPI通信：上面教程函数更换为u8g2_Setup_ssd1306_128x64_noname_f()（名称里面没有i2c），u8g2_gpio_and_delay_stm32()函数里面留下U8X8_MSG_GPIO_CS片选的case并写HAL库的写GPIO函数（电平状态使用arg_int参数），把官方Wiki的Arduino硬件SPI的部分专属函数裁剪掉（U8X8_MSG_BYTE_SEND的case里面内容和U8X8_MSG_BYTE_INIT的case里面内容和U8X8_MSG_BYTE_SET_DC的case里面内容和internal_spi_mode和switch和beginTransaction和endTransaction）并转成C语言就能得到STM32使用的硬件SPI函数框架，在U8X8_MSG_BYTE_SEND发送分支的case里面添加HAL库SPI通信发送函数（发送数据缓冲区是(uint8_t *)arg_ptr,发送字节数是arg_int）和while(hspi号.TxXferCount)（使用DMA方式才需要等待传输完成），在U8X8_MSG_BYTE_INIT初始化分支的case里面不添加任何东西，在U8X8_MSG_BYTE_SET_DC数据或命令的DC分支的case里面添加HAL库的写GPIO函数（电平状态使用arg_int参数）
+      7. 库初始化：模仿复制u8g2_InitDisplay(u8g2结构体地址)缓存初始化和u8g2_SetPowerSave(u8g2结构体地址,0)屏幕打开，添加u8g2_ClearBuffer(u8g2结构体地址)函数清空缓存，模仿添加1秒延时
+      8. 图形画线：模仿复制u8g2_DrawLine(u8g2结构体地址,起点x,起点y,终点x,终点y)画线（注意坐标和屏幕大小关系,左上角是坐标原点而右是x下是y）
+         - F全缓冲：模仿复制u8g2_SendBuffer(u8g2结构体地址)画线缓存写入缓存区后显示
+         - 12页缓冲：模仿复制u8g2_logo文件夹的main.c文件的代码，u8g2_FirstPage+循环写发缓存+u8g2_NextPage，里面还有官方的draw(u8g2结构体地址)函数定义和声明画官方Logo
+   - 手册：[U8g2的Github的Wiki的U8g2 Reference Manual](https://github.com/olikraus/u8g2/wiki/u8g2reference)，[CSDN文章1](https://blog.csdn.net/weixin_30510153/article/details/96227475)，[CSDN文章2](https://blog.csdn.net/dpjcn1990/article/details/92831760)
+   - 原理：对缓存空间里面的内容进行更改，然后发送缓存内容到屏幕上进行显示，屏幕在没有新缓存时显示内容不变（所以可以使用同一个变量更改缓存）
+   - 数据类型：
+      1. u8g2结构体：u8g2_t
+      2. u8g2无符号整型：u8g2_uint_t
+   - 函数：（未注明的画图函数都是写入缓存）
+      1. 初始化：u8g2_Setup_ssd1306_i2c_128x64_noname_f(u8g2结构体地址,屏幕方向)
+      2. 初始写参：u8g2_InitDisplay(u8g2结构体地址)
+      3. 开关显示：u8g2_setPowerSave(u8g2结构体地址,0开1关)
+      4. 清除缓存：u8g2_ClearBuffer(u8g2结构体地址)
+      5. 发送缓存：u8g2_SendBuffer(u8g2结构体地址)
+      6. 清发缓存：u8g2_ClearDisplay(u8g2结构体地址)
+      7. XBM格式图片：u8g2_DrawXBMP(u8g2结构体地址,左上角x,左上角y,图片宽度,图片高度,图片数组的地址)（有视频教程(图片转换为单色+GIMP软件转换格式为XBM+Frhed软件转换为数组),推荐取模软件PCtoLCD2002）
+      8. 图片字库：u8g2_SetFont(u8g2结构体地址,u8g2_font_unifont_t_symbols)
+      9. 图片字符：u8g2_DrawGlyph(u8g2结构体地址,左下角x,左下角y,十六进制字形索引编号)（u8g2_DrawGlyphX2函数是把图片字符放大两倍）（Wiki这个函数有所有图片字符编码）
+      10. 文本字库：u8g2_SetFont(u8g2结构体地址,u8g2_font_ncenB14_tr)（常用该字库-非等宽字体）
+      11. 字符文本：u8g2_DrawStr(u8g2结构体地址,左下角x,左下角y,字符串)（u8g2_DrawStrX2函数是把文本字符放大两倍）
+      12. 编码字库：u8g2_SetFont(u8g2结构体地址,u8g2_font_unifont_t_symbols)（常用该字库）
+      13. 编码文本：u8g2_DrawUTF8(u8g2结构体地址,左下角x,左下角y,字符串)（u8g2_DrawUTF8X2函数是把文本字符放大两倍）（UTF8编码包含汉字,但注意默认Keil不能编译UTF8格式编码）
+      14. 方框字库：u8g2_SetFont(u8g2结构体地址,u8g2_font_helvR08_tr)（常用该字库）
+      15. 方框文本：u8g2_DrawButtonUTF8(u8g2结构体地址,左下角x,左下角y,方框配置选项,方框额外长度,方框与文本的水平间距,方框与文本的垂直间距,字符串)
+      16. 字体基准上高：u8g2_GetAscent(u8g2结构体地址)（需要先设定字库,例如实现文本居中）
+      17. 字体基准下高：u8g2_GetDescent(u8g2结构体地址)（需要先设定字库,例如实现文本居中）
+      18. 字体最大高度：u8g2_GetMaxCharHeight(u8g2结构体地址)
+      19. 屏幕高度：u8g2_GetDisplayHeight(u8g2结构体地址)
+      20. 屏幕宽度：u8g2_GetDisplayWidth(u8g2结构体地址)
+      21. 空心方框：u8g2_DrawFrame(u8g2结构体地址,左上角x,左上角y,方框宽度,方框高度)
+      22. 实心方框：u8g2_DrawBox(u8g2结构体地址,左上角x,左上角y,方框宽度,方框高度)
+      23. 圆角空框：u8g2_DrawRFrame(u8g2结构体地址,左上角x,左上角y,方框宽度,方框高度,圆角半径)（圆角半径不能拼成半圆）
+      24. 圆角实框：u8g2_DrawRBow(u8g2结构体地址,左上角x,左上角y,方框宽度,方框高度,圆角半径)（圆角半径不能拼成半圆）
+      25. 空心圆环：u8g2_DrawCircle(u8g2结构体地址,圆心坐标x,圆心坐标y,半径,圆环配置)（可以使用|或配置）
+      26. 实心圆盘：u8g2_DrawDisc(u8g2结构体地址,圆心坐标x,圆心坐标y,半径,圆环配置)（可以使用|或配置）
+      27. 空心椭圆：u8g2_DrawEllipse(u8g2结构体地址,中心坐标x,中心坐标y,横轴长度,纵轴长度,椭圆配置)（可以使用|或配置）
+      28. 实心椭圆：u8g2_DrawFilledEllipse(u8g2结构体地址,中心坐标x,中心坐标y,横轴长度,纵轴长度,椭圆配置)（可以使用|或配置）
+      29. 实心三角：u8g2_DrawTriangle(u8g2结构体地址,顶点1坐标x,顶点1坐标y,顶点2坐标x,顶点2坐标y,顶点3坐标x,顶点3坐标y)
+      30. 水平线段：u8g2_DrawHLine(u8g2结构体地址,起始坐标x,起始坐标y,水平线段长度)
+      31. 竖直线段：u8g2_DrawVLine(u8g2结构体地址,起始坐标x,起始坐标y,竖直线段长度)
+      32. 任意线段：u8g2_DrawLine(u8g2结构体地址,起始坐标x,起始坐标y,终点坐标x,终点坐标y)
+      33. 任意像素：u8g2_DrawPixel(u8g2结构体地址,坐标x,坐标y)（坐标点可以超过屏幕范围,例如实现滚屏效果）
+      34. 注意部分函数只能在C++下使用
 
 
 
@@ -1375,7 +1439,8 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 原理：每个像素自发光，不需要背光源
          - 特点：功耗低，可视角大，响应速度快，轻薄柔韧，内部有显存可以保留最后一次显示的内容，只能写入命令和数据
          - 像素：
-            1. 0.96寸：128列×64行(1列×8位行=1页)
+            1. 0.96寸：128列×64行(1列×8位行=1页)（驱动芯片SSD1306）
+            2. 1.3寸：128列×64行(1列×8位行=1页)（驱动芯片SH1106）
          - 线孔：4（I2C），7（SPI）
          - 显示：
             1. 字模：设定要显示的像素点阵（一般英文6×8/8×16,中文16×16/24×24）
