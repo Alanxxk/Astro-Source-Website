@@ -6,7 +6,7 @@ published: 2026-08-26               #发布时间
 updated: 2026-08-26                 #更新时间
 pinned: false                       #置顶
 tags: [Windows, EDA, Work]          #标签
-category: "推荐软件"                 #类别（使用文件夹名称）
+category: "软件操作"                 #类别（使用文件夹名称）
 slug: 立创EDA电板设计                #自定义链接（使用标题名称）
 
 # sourceLink: ""    #原链接

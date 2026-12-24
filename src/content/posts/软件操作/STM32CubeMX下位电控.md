@@ -6,7 +6,7 @@ published: 2026-08-26               #发布时间
 updated: 2026-08-26                 #更新时间
 pinned: false                       #置顶
 tags: [Windows, Microcontrollers, Work]        #标签
-category: "推荐软件"                 #类别（使用文件夹名称）
+category: "软件操作"                 #类别（使用文件夹名称）
 slug: STM32CubeMX下位电控            #自定义链接（使用标题名称）
 
 # sourceLink: ""    #原链接
@@ -111,11 +111,11 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
    - [难点1-CAN总线协议-工科男孙老师-用于入门学习1](https://www.bilibili.com/video/BV14F5s6nEgv/?spm_id_from=333.337.search-card.all.click)
    - [难点1-CAN总线协议-蓝指针科普-用于入门学习2](https://www.bilibili.com/video/BV1BtovBgEZG/?spm_id_from=333.337.search-card.all.click)
    - [难点1-CAN总线协议-爱上半导体-用于入门学习3](https://www.bilibili.com/video/BV14k4y187e6/?spm_id_from=333.337.search-card.all.click)
-   - [STM32江协标准库-CAN通信（未学习）](https://www.bilibili.com/video/BV1vu4m1F7Gt/?)
+   - [STM32江协标准库-CAN通信](https://www.bilibili.com/video/BV1vu4m1F7Gt/?)
    - [难点2-以太网协议EtherCAT（暂无）]()
    - [STM32江协内容转HAL库-部分内容有错而仅用于快速熟悉配置和HAL函数（还有红外蓝牙WiFi）](https://www.bilibili.com/video/BV1pAojYNEhx?)
    - [STM32铁头山羊动画讲解HAL库-用于入门学习](https://www.bilibili.com/video/BV16J4m1w7HB?)
-   - [STM32野火小智全面讲解HAL库-用于进阶学习（未学习CAN）](https://www.bilibili.com/video/BV1ZmGQzsE4N/?)
+   - [STM32野火小智全面讲解HAL库-用于进阶学习](https://www.bilibili.com/video/BV1ZmGQzsE4N/?)
    - [STM32中科大RM电控讲解HAL库-CAN通信（未学习）](https://www.bilibili.com/video/BV1HY411D7Ar/?)
 6. 常识：
    - 电源引脚（来源是MOS管的电流是漏极D到源极S）
@@ -531,7 +531,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 搬运全部：HAL_DMA_FULL_TRANSFER
          - 搬运一半：HAL_DMA_HALF_TRANSFER
 16. USART串口：
-   - 配置：在通信外设的USART
+   - 配置：在通信外设Connectivity的USART
       1. 模式：
          - 异步Asynchronous：约定通信速率，无需时钟线
          - 同步Synchronous：增加时钟线，无需双方同设波特率（接收引脚最好配置上拉模式）
@@ -572,33 +572,14 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             1. 非阻塞发送定长数据中断的回调函数：void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)（用户定义弱函数weak）
             2. 非阻塞接收定长数据中断的回调函数：void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)（用户定义弱函数weak）
             3. 非阻塞接收不定长数据中断的回调函数：void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart,uint16_t Size)（用户定义弱函数weak）
+            4. 错误中断的回调函数：HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
       4. DMA中断：
          - 中断模式：
             1. 开启非阻塞发送定长数据DMA中断：HAL_UART_Transmit_DMA(&huart串口号,要发送数据的地址,发送数据字节数)
-            2. 开启非阻塞接收不定长数据DMA中断：HAL_UARTEx_ReceiveToIdle_DMA(&huart串口号,接收数据缓冲区的地址,接收数据缓冲区最大字节数)（空闲或缓冲区满则触发回调函数）
+            2. 开启非阻塞接收定长数据DMA中断：HAL_UART_Receive_DMA(&huart串口号,接收数据缓冲区的地址,要接收数据字节数)（接收指定字节数则触发回调函数）
+            3. 开启非阻塞接收不定长数据DMA中断：HAL_UARTEx_ReceiveToIdle_DMA(&huart串口号,接收数据缓冲区的地址,接收数据缓冲区最大字节数)（空闲或缓冲区满则触发回调函数）
          - 回调函数：
-            1. 中断接收：void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
-   - - - - （前文-待处理融合）USART串口：
-   - 配置：在的选择异步，输入波特率和数据帧的数据位+校验位的位数和停止位位数。在的DMA选择添加发送接收和勾选开启全局中断和自主选择开启循环模式
-   - 代码：
-      1. 数据帧：变量（整数，带小数）
-         - 1字节(8位)：char(int8_t)，uchar(uint8_t)
-         - 2字节(16位)：short(int16_t)，ushort(uint16_t)
-         - 4字节(32位)：int(int32_t)，uint(uint32_t)，long，ulong，float(fp32,带小数)
-         - 8字节(64位)：longlong(int64_t)，ulonglong(uint64_t)，double(fp64,带小数)
-      2. CPU收发数据帧：
-         - 接收：HAL_UART_Receive(&串口号,&数据帧变量,字节数,超时时间)
-         - 发送：HAL_UART_Transmit(&串口号,&数据帧变量,字节数,超时时间)
-      3. 中断收发数据帧：
-         - 接收：HAL_UART_Receive_IT(&串口号,&数据帧变量,字节数)
-         - 发送：HAL_UART_Transmit_IT(&串口号,&数据帧变量,字节数)
-      4. DMA收发数据帧：
-         - 接收：HAL_UART_Receive_DMA(&串口号,&数据帧变量,字节数)
-         - 发送：HAL_UART_Transmit_DMA(&串口号,&数据帧变量,字节数)
-      5. 串口接收中断函数：
-         - 接函：HAL_UART_RxCpltCallback()
-         - 接收中断函数：HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *串口号)
-         - 中断错误函数：HAL_UART_ErrorCallback(UART_HandleTypeDef *串口号)
+            1. 中断接收：void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)（用户定义弱函数weak）
 17. I2C集成电路总线：（两线,多主(对比总线信号仲裁)多从(设备地址)）
    - 软件I2C：（占用MCU）
       1. 硬件：串行时钟线SCL和串行数据线SDA都分别连接4.7K的上拉电阻
@@ -619,7 +600,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 功能封装：
             1. OLED屏幕：设置光标位置，清屏，初始化设置，显示字符，显示字符串，显示有无符号的数字，显示十六进制数字，高级封装成U8G2图形库
    - 硬件I2C：（传输快抗干扰强）
-      1. 配置：在通信外设的I2C
+      1. 配置：在通信外设Connectivity的I2C
          - 模式：
             1. I2C：
             2. SMBus：系统管理总线报警的拓展功能
@@ -670,7 +651,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - 功能封装：
             1. W25Q存储器：读取数据，读/写指令，等待繁忙，页编程写入数据，擦除扇区（容量-块-扇区-页-字节）
    - 硬件SPI：（传输快抗干扰强）
-      1. 配置：在通信外设的SPI
+      1. 配置：在通信外设Connectivity的SPI
          - 模式：
             1. 全双工：标准4线(CS,SCK,MOSI,MISO)
             2. 半双工：3线(MOSI和MISO合并)
@@ -702,16 +683,42 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
          - DMA中断：
             1. 发送字节：HAL_SPI_Transmit_DMA(&hspi通信号,要发送数据字节地址,发送数据字节数)
             2. 中断回调函数：void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi)
-19. ----CAN控制器局域网络：
-   - 配置：在连接外设的CAN勾选激活，根据CAN设备配置相应波特率(根据公式配置(RSJW越大越不容易出错但速度变慢,一般选1)(其他参数有设置先后顺序))，使能AR自动重传和TFP发送队列优先级，勾选RX中断
+19. CAN控制器局域网总线：
+   - 配置：在通信外设Connectivity的CAN，勾选激活Activated
+      1. 时参：
+         - 预分频系数：下方时间份额是计算得到1Tq的时间，加上设置BS1段和BS2段能得到下方波特率数值
+         - BS1段时间：Tq时间单位
+         - BS2段时间：Tq时间单位
+         - 再同步补偿最大宽度值：Tq时间单位
+      2. 基参：
+         - 时间触发模式：Disable禁用，Enable启用精确时间戳发送报文
+         - 自动离线管理：Disable禁用所以在总线关闭状态需要软件切换模式才能解除离线状态，Enable启用
+         - 自动唤醒功能：Disable禁用，Enable启用在睡眠低功耗模式下检测到总线活动则自动唤醒CAN时钟
+         - 自动失败重发：Disable禁用，Enable启用在发送失败后自动重新发送
+         - 接收FIFO锁定：Disable禁用，Enable启用在接收FIFO队列满时使用丢弃代替队尾覆盖
+         - 发送优先级：Disable禁用，Enable启用在发送邮箱的数据按照先来先发顺序发送而代替报文ID顺序
+      3. 高参
+         - 测试模式：正常，环回，静默，环回静默
+      4. 开关中断：在NVIC Setting或在系统核心System Core的NVIC勾选CAN的中断
    - 代码：
-      1. 初始化：HAL_CAN_Start(&hcan号)
-      2. HAL_CAN_ActivateNotification(&hcan号,CAN_IT_RX_FIFOO_MSG_PENDING)
-      3. 发送：HAL_CAN_AddTxMessage(&hcan号,&CAN发送结构体(写入部分参数),CAN数据帧的数组数据,&CAN邮箱变量(32位空值))
-      4. void CAN_RX0_IRQHandler(void)
-      5. HAL_CAN_irqhANDLER(&hcan号)
-      6. 接收中断函数：HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan号)
-      7. 接收：HAL_CAN_GetRxMessage(&hcan号, CAN_RX_FIFO0,&CAN接收结构体,CAN数据帧的数组数据)
+      1. 数据类型：
+         - 过滤器结构体：CAN_FilterTypeDef（使用结构体依次配置过滤器号,屏蔽/列表模式的号,位宽,屏蔽/列表模式,FIFO队列关联,过滤器激活）
+         - 发送报文头信息结构体：CAN_TxHeaderTypeDef（标准ID,完整扩展ID,IDE扩展标志位,RTR遥控标志位,DLC数据段长度,FS时间戳）
+         - 接收报文头信息结构体：CAN_RxHeaderTypeDef（标准ID,完整扩展ID,IDE扩展标志位,RTR遥控标志位,DLC数据段长度,TS时间戳,FMI过滤器匹配）
+      2. 初始化：（已经完成睡眠模式到初始化模式的切换,结束后进入正常模式）
+         - 自动生成配置：
+            1. 参数：MX_CAN_Init()
+            2. 配置：HAL_CAN_MspInit(&hcan通信号)
+            3. 恢复：HAL_CAN_MspDeInit(&hcan通信号)
+         - 过滤器：HAL_CAN_ConfigFilter(&hcan通信号,&过滤器结构体)
+         - 启动节点：HAL_CAN_Start(&hcan通信号)
+         - 启动中断：HAL_CAN_ActivateNotification(&hcan通信号,中断宏定义)
+      3. 使用：
+         - 发送正常帧：HAL_CAN_AddTxMessage(&hcan通信号,发送报文头信息缓冲区地址,要发送报文数据数组地址,获取存入的发送邮箱号的地址)
+         - 接收正常帧：HAL_CAN_GetRxMessage(&hcan通信号,接收队列号,接收报文头信息缓冲区地址,接收报文数据数组缓冲区地址)
+         - 接收FIFO0的中断服务函数：USB_LP_CAN1_RX0_IRQHandler()
+         - 接收FIFO0的中断处理函数：HAL_CAN_IRQHandler(&hcan通信号)
+         - 接收FIFO0的中断回调函数：HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)（用户定义弱函数weak）
 20. RTC实时时钟+BKP备份寄存器：
    - 配置：
       1. RTC实时时钟：在定时器的RTC，时钟源选择LSE外部低速时钟
@@ -1232,7 +1239,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
                - 清除报错：在使能RECORD_STACK_HIGH_ADDRESS和GENERATE_RUN_TIME_STATS
                - 配置设置：FreeRTOS.h的配置项
             2. Tasks and Queues
-               - 创建任务：任务别名，任务优先级，任务栈的字数，任务函数名称，函数类型，任务参数，静动态堆内存分配
+               - 创建任务：任务别名，任务优先级，任务栈的字数，任务函数名称，函数类型(Default是生成任务函数框架,AsExternal是生成任务函数声明,AsWeak是生成任务空的虚函数(写同名函数会覆盖这个虚函数作用))，任务参数，静动态堆内存分配
                - 创建队列：队列名称，队列长度，队列数据类型，静动态堆内存分配
             3. Timers and Semaphores
                - 创建软件定时器：
@@ -1261,36 +1268,6 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
             15. 释放互斥锁：osMutexRelease(互斥锁名称)
       7. 应用：
          - 按键：较高优先级+阻态延时=不需要消抖，按键和执行分开任务以保证不断检测按键
-      8. 
-   -------------------------------------------（后期合并旧知识）
-   - 优先级：
-      1. 分类：
-         - 空闲
-         - 低
-         - 低于正常
-         - 正常
-         - 高于正常
-         - 高
-         - 实时
-      2. 特性：
-         - 抢占：在高优先级任务触发时，直接抢占CPU而挂起暂停低优先级任务
-         - 同级：在多个相同优先级任务时，按照任务就绪先后执行，每达到一个时间片（=频率周期）会自动强制轮询任务
-   - 任务状态：
-      1. 就绪：任务等待分配CPU
-      2. 阻塞：任务不能使用CPU
-   - 配置方法：
-      1. 工具：在STM32CubeMX中，选择中间件和软件包的FreeRTOS
-      2. 版本：FreeRTOS选择CMSIS_V1版本，打开任务与队列
-      3. 参数：保留默认任务(修改可能造成不稳定)，自行添加新任务，输入任务名称和任务栈空间的字节数(影响任务内部变量数量)和任务函数名称，选择任务优先级和生成任务函数声明(Default是生成任务函数框架,AsExternal是生成任务函数声明,AsWeak是生成任务空的虚函数(写同名函数会覆盖这个虚函数作用))
-   - 代码解析：
-      1. 任务句柄：≈任务名称
-      2. 函数声明：STM32CubeMX自动在FreeRTOS.c声明任务函数，而根据设置在FreeRTOS.c或其他文件手动定义函数
-      3. 创建任务：STM32CubeMX会自动在MX_FREERTOS_Init中根据任务参数去创建任务得到任务句柄
-      4. 定义任务：自己创建.c和.h文件声明和定义任务函数，在定义函数时同理使用externC变量+函数，使用while保持任务持续运行
-   - 功能函数：来源FreeRTOS.h，cmsis_os.h
-      1. 阻塞延时：低级调用vTaskDelay(时间值)，高级封装osDelay(时间值)
-      2. 初始系统：MX_FREERTOS_Init()
-      3. 运行系统：osKernelStart()（不再执行主函数Main中的While）
 3. U8g2图形库
    - 学习：https://www.bilibili.com/video/BV1y7411U7CN/?
       1. [U8g2图形库-软件硬件I2C视觉速度对比](https://www.bilibili.com/video/BV1xZ4y1a7AG/?)

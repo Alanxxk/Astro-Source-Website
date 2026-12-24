@@ -6,7 +6,7 @@ published: 2026-08-26               #发布时间
 updated: 2026-08-26                 #更新时间
 pinned: false                       #置顶
 tags: [Windows, VScode, Setting, Work]       #标签
-category: "推荐软件"                 #类别（使用文件夹名称）
+category: "软件操作"                 #类别（使用文件夹名称）
 slug: VScode编程配置                 #自定义链接（使用标题名称）
 
 # sourceLink: ""    #原链接
@@ -239,6 +239,7 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
 ## 3.7.软件快捷键
 大写：ctrl+shift+u
 对齐：Shift+alt+f
+？框选：按住alt+鼠标滑动
 
 # 4.Git版本管理
 ## 4.1.Git

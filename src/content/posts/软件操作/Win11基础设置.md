@@ -6,7 +6,7 @@ published: 2025-12-05               #发布时间
 updated: 2025-12-05                 #更新时间
 pinned: false                       #置顶
 tags: [Windows, Software, Setting]    #标签
-category: "推荐软件"                 #类别（使用文件夹名称）
+category: "软件操作"                 #类别（使用文件夹名称）
 slug: Win11基础设置                #自定义链接（使用标题名称）
 
 sourceLink: "https://github.com/Alanxxk/Windows_Software_Kit"    #原链接
