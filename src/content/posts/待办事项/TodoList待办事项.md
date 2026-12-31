@@ -16,11 +16,11 @@ image: "api"                        #随机封面 “image: ./cover.jpg”
 # date: 2025-12-30                  #创建时间(无显示)
 ---
 
-
+- [ ] 有限元分析（ANSYS，Abaqus）
 - [ ] 深度学习
 - [ ] 强化学习
-- [ ] Solidworks三维建模和二维工程图
-- [ ] PCB画图
+- [x] Solidworks三维建模和二维工程图
+- [x] PCB画图
 - [ ] 股市基础知识
 - [ ] 编程语言Rust学习
 - [ ] 编程语言Golang学习
